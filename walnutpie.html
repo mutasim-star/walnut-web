@@ -1,434 +1,1145 @@
 <!DOCTYPE html>
-<html lang="de" class="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WalnutPie - Nourish Your Mind</title> 
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-      import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-      // ==================================================================
-      // 🛑 STOPP! HIER DEINEN SCHLÜSSEL VOM SCREENSHOT EINFÜGEN
-      // ==================================================================
-      const firebaseConfig = {
-          apiKey: "AIzaSyAPsSVNNJI-LeZpBN8VRlvwMLx-SuIDoH8",
-  authDomain: "wallnuttpie.firebaseapp.com",
-  projectId: "wallnuttpie",
-  storageBucket: "wallnuttpie.firebasestorage.app",
-  messagingSenderId: "997637330222",
-  appId: "1:997637330222:web:5de39dd7e7bc92041716bf",
-  measurementId: "G-3E85C7J21R"
-      };
-      // ==================================================================
-
-      let app, auth, db;
-      try {
-        app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        console.log("Firebase bereit.");
-      } catch (e) {
-        console.warn("Firebase Config fehlt noch.");
-      }
-
-      // Auth Listener
-      if(auth) {
-          onAuthStateChanged(auth, (user) => {
-            if (user) {
-              document.getElementById('landing-page').classList.add('hidden');
-              document.getElementById('dashboard-page').classList.remove('hidden');
-              document.getElementById('user-email-display').innerText = user.email;
-            } else {
-              document.getElementById('landing-page').classList.remove('hidden');
-              document.getElementById('dashboard-page').classList.add('hidden');
-            }
-          });
-      }
-
-      // Registrierung (Echt)
-      window.registerUser = async function() {
-          const email = document.getElementById('email').value;
-          const password = document.getElementById('password').value;
-          const btn = document.getElementById('register-btn-text');
-          
-          if (!email.includes('.') || (!email.includes('uni') && !email.includes('edu') && !email.includes('fh') && !email.includes('hochschule'))) {
-              alert("⚠️ Sicherheits-Check: Bitte nutze eine gültige Hochschul-Mail.");
-              return;
-          }
-
-          try {
-              if(!auth) throw new Error("Firebase Key fehlt!");
-              btn.innerText = "Backen...";
-              const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-              const user = userCredential.user;
-              
-              await setDoc(doc(db, "users", user.uid), {
-                  email: email,
-                  university: email.split('@')[1],
-                  createdAt: new Date()
-              });
-              alert("Erfolg! Willkommen bei WalnutPie.");
-          } catch (error) {
-              alert("Info: " + error.message);
-              // Fallback für Demo
-              if(!auth) {
-                  document.getElementById('landing-page').classList.add('hidden');
-                  document.getElementById('dashboard-page').classList.remove('hidden');
-              }
-              btn.innerText = "Kostenlos beitreten";
-          }
-      }
-
-      // Suche (Simulation)
-      window.searchPartners = function() {
-          const searchTag = document.getElementById('dashboard-search').value;
-          const resultsDiv = document.getElementById('results-area');
-          resultsDiv.innerHTML = '<p class="text-walnut-gold font-bold animate-pulse">Suche in der Küche...</p>';
-          setTimeout(() => {
-              resultsDiv.innerHTML = `
-                <div class="p-4 border-l-4 border-walnut-gold bg-white shadow-sm rounded-r-lg mb-3 flex justify-between items-center">
-                    <div>
-                        <div class="font-bold text-gray-800">Student @ TU München</div>
-                        <div class="text-xs text-gray-500">Lernt auch: <span class="bg-orange-100 px-1 rounded text-orange-800 font-bold">${searchTag || '#Thema'}</span></div>
-                    </div>
-                    <button class="bg-walnut-dark text-white px-4 py-1 rounded-full text-sm font-bold hover:bg-walnut-light">Connect</button>
-                </div>
-              `;
-          }, 800);
-      }
-
-      window.logout = function() {
-          if(auth) signOut(auth); else window.location.reload();
-      }
-    </script>
-
+    <title>Anime Journey: The Dopamine Curve</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;500;700&family=Patrick+Hand&display=swap');
-        body { font-family: 'Outfit', sans-serif; transition: background-color 0.3s ease; }
-        h1, h2, h3, h4, .serif-font { font-family: 'DM Serif Display', serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap');
         
-        /* Notebook Grid */
-        .notebook-grid {
-            position: fixed; inset: 0; z-index: -1; background-color: #fafaf9;
-            background-image: radial-gradient(#d6d3d1 1px, transparent 1px); background-size: 30px 30px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        .dark .notebook-grid { background-color: #1c1917; background-image: radial-gradient(#44403c 1px, transparent 1px); }
-
-        /* Doodles */
-        .doodles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-        .doodle { position: absolute; font-family: 'Patrick Hand', cursive; font-size: 1.8rem; color: rgba(180, 83, 9, 0.15); transform: rotate(-5deg); user-select: none; }
-        .dark .doodle { color: rgba(255, 255, 255, 0.08); } 
-        .d1 { top: 15%; left: 5%; transform: rotate(-15deg); font-size: 2rem; }
-        .d2 { top: 25%; left: 85%; font-size: 2.5rem; }
-        .d3 { top: 65%; left: 10%; }
-        .d4 { top: 55%; left: 80%; transform: rotate(10deg); }
-        .d5 { top: 85%; left: 40%; font-size: 1.5rem; }
-        .d6 { top: 15%; left: 45%; font-size: 1.2rem; }
-        .d7 { top: 40%; left: 15%; transform: rotate(5deg); }
-
-        /* Colors */
-        .highlight-mark { background: linear-gradient(120deg, #fbbf24 0%, #fbbf24 100%); background-repeat: no-repeat; background-size: 100% 30%; background-position: 0 85%; }
-        .btn-primary { background-color: #b45309; color: white; font-weight: 700; border-radius: 12px; transition: all 0.2s; box-shadow: 0 4px 0 #78350f; }
-        .btn-primary:active { transform: translateY(4px); box-shadow: 0 0 0 #78350f; }
-        .btn-secondary { background-color: #f59e0b; color: white; font-weight: 700; border-radius: 12px; transition: all 0.2s; box-shadow: 0 4px 0 #b45309; }
-        .input-field { border: 2px solid #e5e5e5; border-radius: 12px; padding: 12px 20px; font-size: 1rem; transition: all 0.2s; background: white; }
-        .dark .input-field { background: #292524; border-color: #44403c; color: white; }
-        .input-field:focus { outline: none; border-color: #b45309; box-shadow: 0 0 0 4px rgba(180, 83, 9, 0.1); }
         
-        /* Lang Buttons */
-        .lang-btn { font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; transition: all 0.2s; opacity: 0.5; cursor: pointer; }
-        .lang-btn:hover { opacity: 1; background: rgba(180, 83, 9, 0.1); }
-        .lang-btn-active { opacity: 1; color: #b45309; text-decoration: underline; font-weight: 900; }
-        .dark .lang-btn-active { color: #fbbf24; }
-        
-        /* Tag Styling (Repariert!) */
-        .tag { 
-            background-color: #fffbeb; 
-            color: #b45309; 
-            border: 1px solid #fcd34d; 
-            padding: 4px 12px; 
-            border-radius: 9999px; 
-            font-size: 0.875rem; 
-            font-weight: 600; 
-            cursor: pointer; 
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #0a0a0a;
+            color: #e5e5e5;
+            line-height: 1.65;
+            overflow-x: hidden;
+            position: relative;
         }
-        .dark .tag { background-color: #451a03; color: #fbbf24; border-color: #92400e; }
         
-        #mobile-menu { transition: opacity 0.3s ease-in-out; }
+        /* Background Quote - Handcrafted feel */
+        .bg-quote {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            color: rgba(255, 107, 53, 0.03);
+            text-align: center;
+            white-space: nowrap;
+            z-index: -1;
+            pointer-events: none;
+            user-select: none;
+            line-height: 1.1;
+            letter-spacing: -0.05em;
+            text-transform: uppercase;
+        }
+        
+        .bg-quote .author {
+            display: block;
+            font-size: 0.3em;
+            font-weight: 400;
+            margin-top: 20px;
+            color: rgba(255, 107, 53, 0.04);
+            text-align: right;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 25px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 70px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInUp 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h1 {
+            font-size: clamp(2.8rem, 6vw, 4.2rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff6b35 0%, #ff3e3e 45%, #3a86ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 18px;
+            letter-spacing: -0.03em;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 15px;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b35, #ff3e3e, #3a86ff);
+            border-radius: 2px;
+            transition: width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        h1:hover::after {
+            width: 220px;
+        }
+        
+        .subtitle {
+            font-size: 1.25rem;
+            color: #a0a0a0;
+            font-weight: 400;
+            max-width: 650px;
+            margin: 0 auto;
+            letter-spacing: -0.01em;
+        }
+        
+        /* Wider Chart Container */
+        .chart-wrapper {
+            background: rgba(20, 20, 20, 0.55);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 107, 53, 0.12);
+            border-radius: 18px;
+            padding: 35px;
+            margin-bottom: 60px;
+            opacity: 0;
+            animation: fadeInUp 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.2s forwards;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b35, #ff3e3e, #3a86ff);
+            z-index: 2;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 580px; /* Taller for better visibility */
+            z-index: 1;
+        }
+        
+        /* Handcrafted legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+            margin-top: 35px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: rgba(255, 107, 53, 0.08);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 107, 53, 0.15);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .legend-item:hover {
+            background: rgba(255, 107, 53, 0.15);
+            transform: translateY(-3px);
+            border-color: rgba(255, 107, 53, 0.3);
+        }
+        
+        .legend-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 107, 53, 0.2), transparent);
+            transition: left 0.6s;
+        }
+        
+        .legend-item:hover::before {
+            left: 100%;
+        }
+        
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 8px currentColor;
+        }
+        
+        .legend-item span {
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+        
+        /* Phases Grid - More handcrafted */
+        .phases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 26px;
+            margin-top: 60px;
+        }
+        
+        .phase-card {
+            background: rgba(20, 20, 20, 0.5);
+            border: 1px solid rgba(255, 107, 53, 0.08);
+            border-radius: 14px;
+            padding: 32px;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            transform: translateY(40px);
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+        
+        .phase-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--phase-color, #ff6b35);
+            transition: width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: -1;
+        }
+        
+        .phase-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(255, 107, 53, 0.25);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
+        }
+        
+        .phase-card:hover::before {
+            width: 8px;
+        }
+        
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        
+        .phase-number {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--phase-color, #ff6b35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 0 15px var(--phase-color, #ff6b35);
+        }
+        
+        .phase-card:hover .phase-number {
+            transform: scale(1.15) rotate(6deg);
+        }
+        
+        .phase-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: -0.01em;
+        }
+        
+        .phase-duration {
+            display: inline-block;
+            font-size: 0.87rem;
+            color: #a0a0a0;
+            background: rgba(255, 107, 53, 0.12);
+            padding: 5px 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .phase-description {
+            font-size: 1.02rem;
+            color: #c5c5c5;
+            line-height: 1.75;
+        }
+        
+        .anime-list {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 107, 53, 0.1);
+        }
+        
+        .anime-list-title {
+            font-size: 0.85rem;
+            color: #ff6b35;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.02em;
+        }
+        
+        .anime-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .anime-tag {
+            font-size: 0.8rem;
+            background: rgba(255, 107, 53, 0.08);
+            color: #a0a0a0;
+            padding: 4px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 107, 53, 0.15);
+            transition: all 0.2s ease;
+        }
+        
+        .anime-tag:hover {
+            background: rgba(255, 107, 53, 0.15);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        
+        /* Endings Section */
+        .endings-section {
+            margin-top: 80px;
+            padding: 60px 40px;
+            background: rgba(20, 20, 20, 0.6);
+            border: 1px solid rgba(255, 107, 53, 0.12);
+            border-radius: 18px;
+            opacity: 0;
+            transform: translateY(40px);
+            animation: fadeInUp 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1s forwards;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .endings-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #e53e3e, #ff6b35, #3a86ff);
+            z-index: 2;
+        }
+        
+        .endings-title {
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 45px;
+            color: #fff;
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .endings-title::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 3px;
+            background: linear-gradient(90deg, #e53e3e, #ff3e3e, #3a86ff);
+            border-radius: 2px;
+        }
+        
+        .endings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 26px;
+        }
+        
+        .ending-card {
+            background: rgba(20, 20, 20, 0.7);
+            border: 1px solid;
+            border-radius: 14px;
+            padding: 32px;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ending-card:nth-child(1) {
+            border-color: rgba(229, 62, 62, 0.15);
+        }
+        
+        .ending-card:nth-child(1):hover {
+            border-color: rgba(229, 62, 62, 0.4);
+            box-shadow: 0 12px 40px rgba(229, 62, 62, 0.15);
+        }
+        
+        .ending-card:nth-child(2) {
+            border-color: rgba(255, 107, 53, 0.15);
+        }
+        
+        .ending-card:nth-child(2):hover {
+            border-color: rgba(255, 107, 53, 0.4);
+            box-shadow: 0 12px 40px rgba(255, 107, 53, 0.15);
+        }
+        
+        .ending-card:nth-child(3) {
+            border-color: rgba(58, 134, 255, 0.15);
+        }
+        
+        .ending-card:nth-child(3):hover {
+            border-color: rgba(58, 134, 255, 0.4);
+            box-shadow: 0 12px 40px rgba(58, 134, 255, 0.15);
+        }
+        
+        .ending-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .ending-icon {
+            width: 52px;
+            height: 52px;
+            font-size: 2rem;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .ending-card:hover .ending-icon {
+            transform: scale(1.2) rotate(8deg);
+        }
+        
+        .ending-card:nth-child(1) .ending-icon {
+            background: rgba(229, 62, 62, 0.1);
+        }
+        
+        .ending-card:nth-child(2) .ending-icon {
+            background: rgba(255, 107, 53, 0.1);
+        }
+        
+        .ending-card:nth-child(3) .ending-icon {
+            background: rgba(58, 134, 255, 0.1);
+        }
+        
+        .ending-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            color: #fff;
+        }
+        
+        .ending-description {
+            font-size: 1rem;
+            color: #a0a0a0;
+            line-height: 1.75;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px 15px;
+            }
+            
+            .chart-container {
+                height: 450px;
+            }
+            
+            .phases-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .phase-card {
+                padding: 24px;
+            }
+            
+            .legend {
+                gap: 12px;
+            }
+            
+            .bg-quote {
+                font-size: clamp(2rem, 6vw, 3.5rem);
+            }
+        }
     </style>
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: { extend: { colors: { 'walnut-dark': '#78350f', 'walnut-gold': '#b45309', 'walnut-light': '#d97706' } } }
-        }
-    </script>
 </head>
-<body class="text-stone-800 dark:text-stone-100 overflow-x-hidden">
-
-    <div class="notebook-grid"></div>
-    <div class="doodles">
-        <span class="doodle d1">∫(x) = x²</span> <span class="doodle d2">H₂O</span> <span class="doodle d3">E = mc²</span>
-        <span class="doodle d4">DNA 🧬</span> <span class="doodle d5">#Lernen</span> <span class="doodle d6">sin(α)</span>
+<body>
+    <div class="bg-quote">
+        Dont become an otaku
+        <span class="author">- Mutasim Billah</span>
     </div>
 
-    <div id="landing-page">
-        <header class="fixed w-full top-0 z-50 bg-white/90 dark:bg-stone-900/90 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
-            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="flex items-center text-walnut-gold">
-                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2 C7,2 4,5 4,9 C4,11.5 5.5,14 7,15 C7,17 7,19 12,19 C17,19 17,17 17,15 C18.5,14 20,11.5 20,9 C20,5 17,2 12,2 M8,9 C8,7 9,5 11,5 M16,9 C16,7 15,5 13,5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18,18 L22,18 A4,4 0 0,0 22,14 L18,18" fill="currentColor"/></svg>
-                    </div>
-                    <span class="text-2xl font-bold tracking-tight serif-font text-stone-900 dark:text-white">Walnut<span class="text-walnut-gold">Pie</span></span>
-                </div>
-                
-                <div class="hidden md:flex items-center space-x-2 border-l border-stone-300 pl-4 ml-4">
-                    <button id="lang-de" class="lang-btn" onclick="setLanguage('de')">DE</button>
-                    <button id="lang-en" class="lang-btn" onclick="setLanguage('en')">EN</button>
-                    <button id="lang-fr" class="lang-btn" onclick="setLanguage('fr')">FR</button>
-                    <button id="lang-es" class="lang-btn" onclick="setLanguage('es')">ES</button>
-                </div>
-
-                <div class="flex items-center gap-4 ml-auto">
-                    <button onclick="document.documentElement.classList.toggle('dark')" class="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800">🌗</button>
-                    <a href="#about" id="nav-about" class="font-bold text-sm hover:text-walnut-gold hidden sm:block">Über mich</a>
-                    <a href="#login" id="nav-login" class="btn-primary text-sm py-2 px-5 shadow-none">Start</a>
-                    <button id="mobile-menu-btn" class="md:hidden p-2" onclick="toggleMobileMenu()">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/></svg>
-                    </button>
-                </div>
-            </nav>
+    <div class="container">
+        <header>
+            <h1>The Anime Watchers Journey</h1>
+            <p class="subtitle">Find the phase you're in</p>
         </header>
-
-        <div id="mobile-menu" class="hidden fixed inset-0 z-[60] bg-white dark:bg-stone-900 p-6 flex flex-col justify-center items-center transition-opacity duration-300">
-            <button onclick="toggleMobileMenu()" class="absolute top-6 right-6 p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-            
-            <div class="flex flex-col space-y-8 text-center text-3xl font-bold serif-font text-stone-800 dark:text-stone-100">
-                <a href="#about" onclick="toggleMobileMenu()" class="hover:text-walnut-gold transition-colors">Mission</a>
-                <a href="#login" onclick="toggleMobileMenu()" class="hover:text-walnut-gold transition-colors">Login</a>
+        
+        <div class="chart-wrapper">
+            <div class="chart-container">
+                <canvas id="animeChart"></canvas>
             </div>
-            
-            <div class="mt-16 flex justify-center gap-6">
-                <button id="mobile-lang-de" onclick="setLanguage('de')" class="text-xl font-bold transition-all text-stone-400 hover:text-stone-800 dark:hover:text-white">DE</button>
-                <button id="mobile-lang-en" onclick="setLanguage('en')" class="text-xl font-bold transition-all text-stone-400 hover:text-stone-800 dark:hover:text-white">EN</button>
-                <button id="mobile-lang-fr" onclick="setLanguage('fr')" class="text-xl font-bold transition-all text-stone-400 hover:text-stone-800 dark:hover:text-white">FR</button>
-                <button id="mobile-lang-es" onclick="setLanguage('es')" class="text-xl font-bold transition-all text-stone-400 hover:text-stone-800 dark:hover:text-white">ES</button>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b35;"></div>
+                    <span>Discovery Phase</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff3e3e;"></div>
+                    <span>Exploration Phase</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e53e3e;"></div>
+                    <span>Decline Phase</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #3a86ff;"></div>
+                    <span>Resolution Phase</span>
+                </div>
             </div>
         </div>
-
-        <main class="relative pt-40 pb-20 px-4 text-center">
-            <div class="inline-block mb-6 transform -rotate-2">
-                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded shadow-sm border border-amber-200">BETA v2.9</span>
-            </div>
-            <h1 id="main-headline" class="serif-font text-5xl md:text-7xl font-normal mb-6 leading-tight">
-                Nourish Your <br><span class="highlight-mark italic">Mind.</span> Together.
-            </h1>
-            <p id="sub-headline" class="text-lg text-stone-600 dark:text-stone-400 mb-10 max-w-xl mx-auto font-medium">
-                Keine Randoms. Nur verifizierte Studenten von deiner Uni oder Stadt. <span class="text-walnut-gold font-bold">#KeinerLerntAllein</span>
-            </p>
-
-            <div id="login" class="max-w-md mx-auto bg-white dark:bg-stone-800 p-8 rounded-3xl shadow-xl border-2 border-stone-100 dark:border-stone-700 relative">
-                <div class="absolute -top-3 -right-3 bg-walnut-gold w-10 h-10 rounded-full flex items-center justify-center text-white font-bold transform rotate-12 shadow-lg">🍰</div>
-                <h2 id="register-headline" class="text-2xl font-bold mb-6 text-left serif-font">Zugang zum Circle</h2>
-                <div class="space-y-4">
-                    <div>
-                        <label id="label-email" class="block text-xs font-bold text-stone-500 uppercase mb-1 ml-1">Uni-Email</label>
-                        <input type="email" id="email" class="input-field w-full" placeholder="name@uni-beispiel.de">
-                    </div>
-                    <div>
-                        <label id="label-pass" class="block text-xs font-bold text-stone-500 uppercase mb-1 ml-1">Passwort</label>
-                        <input type="password" id="password" class="input-field w-full" placeholder="••••••••">
-                    </div>
-                    <button onclick="window.registerUser()" class="btn-primary w-full py-3.5 text-lg mt-2">
-                        <span id="register-btn-text">Stück vom Kuchen holen</span>
-                    </button>
-                </div>
-                <p id="safety-note" class="mt-6 text-xs text-stone-400 text-center">🔒 Sicher durch Hochschul-Verifizierung.</p>
-            </div>
-            <div class="mt-16 flex flex-wrap justify-center gap-3 max-w-2xl mx-auto opacity-80">
-                <span class="tag">#Jura</span> <span class="tag">#Medizin</span> <span class="tag">#BWL</span> <span class="tag">#Informatik</span> <span class="tag">#Psychologie</span>
-            </div>
-        </main>
-
-        <section id="about" class="py-20 bg-white dark:bg-stone-800 border-t border-stone-100 dark:border-stone-700">
-            <div class="container mx-auto px-6 max-w-3xl">
-                <h3 id="about-title" class="text-3xl font-bold text-center mb-8 serif-font">Wer steckt dahinter?</h3>
-                <div class="bg-amber-50 dark:bg-stone-900 p-8 rounded-2xl border-l-4 border-walnut-gold">
-                    <p id="about-text" class="text-lg leading-relaxed text-stone-700 dark:text-stone-300 mb-4">
-                        Hi! Hinter WalnutPie steckt kein gesichtsloser Großkonzern und kein riesiges Entwickler-Team im Silicon Valley. Ich bin einfach ein Student – genau wie du.<br><br>Ich kenne das Gefühl nur zu gut: Du sitzt bis spät in die Nacht in der Bibliothek, starrst auf eine Aufgabe und kommst einfach nicht weiter. Die Foren sind inaktiv, deine Freunde lernen etwas anderes, und jemanden anzusprechen kostet Überwindung.<br><br>Genau aus diesem Frust habe ich WalnutPie gebaut. Ich wollte einen Ort schaffen, an dem man sofort jemanden findet, der im selben Boot sitzt. Wir teilen Wissen so einfach wie ein Stück Kuchen. Keine Fakes, keine Ablenkung, nur wir Studenten.
-                    </p>
-                    <p class="font-bold text-walnut-gold text-right">- Der Entwickler</p>
-                </div>
-            </div>
-        </section>
         
-        <section class="py-20">
-            <div class="container mx-auto px-6 text-center">
-                <h3 id="safety-title" class="text-3xl font-bold mb-12 serif-font">Warum es sicher ist</h3>
-                <div class="grid md:grid-cols-3 gap-8">
-                    <div class="p-6 bg-white dark:bg-stone-800 rounded-xl shadow-sm"><div class="text-4xl mb-4">🎓</div><h4 id="safe-1-head" class="font-bold text-xl mb-2">Uni-Mail Check</h4><p id="safe-1-text" class="text-sm text-stone-500">Nur echte .edu/.uni Mails.</p></div>
-                    <div class="p-6 bg-white dark:bg-stone-800 rounded-xl shadow-sm"><div class="text-4xl mb-4">🛡️</div><h4 id="safe-2-head" class="font-bold text-xl mb-2">Verifiziert</h4><p id="safe-2-text" class="text-sm text-stone-500">Echte Studenten, keine Bots.</p></div>
-                    <div class="p-6 bg-white dark:bg-stone-800 rounded-xl shadow-sm"><div class="text-4xl mb-4">🍰</div><h4 id="safe-3-head" class="font-bold text-xl mb-2">Good Vibes</h4><p id="safe-3-text" class="text-sm text-stone-500">Kein Dating, nur Lernen.</p></div>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <div id="dashboard-page" class="hidden min-h-screen flex flex-col">
-        <header class="bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 sticky top-0 z-50">
-            <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-                <span class="font-bold text-xl flex items-center gap-2 serif-font"><span class="w-6 h-6 bg-walnut-gold rounded flex items-center justify-center text-white text-xs">W</span> WalnutPie</span>
-                <div class="flex items-center gap-4">
-                    <span id="user-email-display" class="text-xs font-mono bg-stone-100 dark:bg-stone-800 px-2 py-1 rounded text-stone-500 hidden md:inline-block"></span>
-                    <button onclick="window.logout()" class="text-sm font-bold text-stone-500 hover:text-red-500">Logout</button>
-                </div>
-            </div>
-        </header>
-        <main class="container mx-auto px-4 py-8 flex-grow">
-            <div class="grid md:grid-cols-12 gap-8">
-                <div class="md:col-span-4 lg:col-span-3">
-                    <div class="bg-white dark:bg-stone-800 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-stone-700 sticky top-24">
-                        <h2 class="text-center text-xl font-bold">Profil</h2>
-                        <p class="text-center text-sm text-stone-500">Student</p>
+        <div class="phases-grid">
+            <div class="phase-card" style="--phase-color: #ff6b35;">
+                <div class="phase-header">
+                    <div class="phase-number">1</div>
+                    <div>
+                        <div class="phase-title">The Introduction</div>
+                        <div class="phase-duration">Month 1</div>
                     </div>
                 </div>
-                <div class="md:col-span-8 lg:col-span-9">
-                    <div class="bg-gradient-to-r from-walnut-gold to-amber-600 p-8 rounded-3xl text-white shadow-lg mb-10">
-                        <h2 class="text-3xl font-bold mb-2 serif-font">Finde Partner</h2>
-                        <div class="flex gap-2">
-                            <input type="text" id="dashboard-search" class="w-full rounded-xl px-5 py-3 text-gray-900 focus:outline-none" placeholder="#Thema...">
-                            <button onclick="window.searchPartners()" class="btn-secondary px-8 py-3 shadow-lg">Suchen</button>
-                        </div>
+                <p class="phase-description">Your first anime. It's interesting, different. The dopamine starts flowing as you discover a new world of storytelling.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You watched:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Death Note</span>
+                        <span class="anime-tag">Sword Art Online</span>
+                        <span class="anime-tag">Demon Slayer</span>
+                        <span class="anime-tag">Spy x Family</span>
+                        <span class="anime-tag">One Punch Man</span>
                     </div>
-                    <div id="results-area" class="space-y-4"></div>
                 </div>
             </div>
-        </main>
+            
+            <div class="phase-card" style="--phase-color: #ff6b35;">
+                <div class="phase-header">
+                    <div class="phase-number">2</div>
+                    <div>
+                        <div class="phase-title">The Hook</div>
+                        <div class="phase-duration">Months 1-2</div>
+                    </div>
+                </div>
+                <p class="phase-description">You're invested. Characters feel real. Plot twists dominate your thoughts. You need more.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You watched:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Attack on Titan</span>
+                        <span class="anime-tag">Jujutsu Kaisen</span>
+                        <span class="anime-tag">Chainsaw Man</span>
+                        <span class="anime-tag">Black Clover</span>
+                        <span class="anime-tag">Fire Force</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="phase-card" style="--phase-color: #ff6b35;">
+                <div class="phase-header">
+                    <div class="phase-number">3</div>
+                    <div>
+                        <div class="phase-title">Community Initiation</div>
+                        <div class="phase-duration">Months 2-3</div>
+                    </div>
+                </div>
+                <p class="phase-description">You ask for recommendations. The community floods you with "masterpieces". Your watchlist explodes.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You watched:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Hunter x Hunter</span>
+                        <span class="anime-tag">Vinland Saga</span>
+                        <span class="anime-tag">86</span>
+                        <span class="anime-tag">Frieren</span>
+                        <span class="anime-tag">Classroom of Elite</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="phase-card" style="--phase-color: #ff3e3e;">
+                <div class="phase-header">
+                    <div class="phase-number">4</div>
+                    <div>
+                        <div class="phase-title">Golden Exploration</div>
+                        <div class="phase-duration">Months 3-16</div>
+                    </div>
+                </div>
+                <p class="phase-description">DOPAMINE EXPLOSION. Masterpiece after masterpiece. Every episode is ecstasy. You've found heaven.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You binged:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Re:Zero</span>
+                        <span class="anime-tag">Overlord</span>
+                        <span class="anime-tag">Dr. Stone</span>
+                        <span class="anime-tag">Re:Monster</span>
+                        <span class="anime-tag">Danmachi</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="phase-card" style="--phase-color: #e53e3e;">
+                <div class="phase-header">
+                    <div class="phase-number">5</div>
+                    <div>
+                        <div class="phase-title">The Drought</div>
+                        <div class="phase-duration">Months 16-28</div>
+                    </div>
+                </div>
+                <p class="phase-description">Masterpieces are drying up. You notice tropes. The magic fades. Each new show is a gamble.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You watched:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Konosuba</span>
+                        <span class="anime-tag">Baki Hanma</span>
+                        <span class="anime-tag">Hajime no Ippo</span>
+                        <span class="anime-tag">Bungo Stray Dogs</span>
+                        <span class="anime-tag">Bartender</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="phase-card" style="--phase-color: #e53e3e;">
+                <div class="phase-header">
+                    <div class="phase-number">6</div>
+                    <div>
+                        <div class="phase-title">Desperate Measures</div>
+                        <div class="phase-duration">Months 28-40</div>
+                    </div>
+                </div>
+                <p class="phase-description">You're chasing the dragon. "Maybe this isekai with a vending machine will be good..."</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">You desperate-watched:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Farming Life</span>
+                        <span class="anime-tag">7th Time Loop</span>
+                        <span class="anime-tag">Failure Frame</span>
+                        <span class="anime-tag">Parallel World Pharmacy</span>
+                        <span class="anime-tag">World's Finest Assassin</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="phase-card" style="--phase-color: #3a86ff;">
+                <div class="phase-header">
+                    <div class="phase-number">7</div>
+                    <div>
+                        <div class="phase-title">The Crossroads</div>
+                        <div class="phase-duration">Month 40+</div>
+                    </div>
+                </div>
+                <p class="phase-description">Three paths await. Your choice here defines your anime future forever.</p>
+                <div class="anime-list">
+                    <div class="anime-list-title">Your path determines if you rewatch:</div>
+                    <div class="anime-tags">
+                        <span class="anime-tag">Frieren</span>
+                        <span class="anime-tag">86</span>
+                        <span class="anime-tag">Vinland Saga</span>
+                        <span class="anime-tag">Insomniacs 💎</span>
+                        <span class="anime-tag">Classroom of Elite</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="endings-section">
+            <h2 class="endings-title">The Three Paths Forward</h2>
+            <div class="endings-grid">
+                <div class="ending-card">
+                    <div class="ending-icon">😞</div>
+                    <h3 class="ending-title">The Great Retreat</h3>
+                    <p class="ending-description">You leave anime altogether, disillusioned. "Anime was a mistake," you declare, returning to normie media forever. Those gems you found? Buried and forgotten.</p>
+                </div>
+                <div class="ending-card">
+                    <div class="ending-icon">🤪</div>
+                    <h3 class="ending-title">The Degenerate Weeb</h3>
+                    <p class="ending-description">You embrace the trash completely. Defending isekai #472 unironically. You've become the anime weirdo. No one understands your sophisticated taste in "Parallel World Pharmacy."</p>
+                </div>
+                <div class="ending-card">
+                    <div class="ending-icon">🧘</div>
+                    <h3 class="ending-title">The Enlightened Sage</h3>
+                    <p class="ending-description">You return with wisdom. Only watching true masterpieces seasonally. Savoring Frieren like fine wine while the masses chase seasonal trash. Quality over quantity. You've ascended.</p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        // UI Functions
-        window.toggleMobileMenu = function() {
-            const menu = document.getElementById('mobile-menu');
-            if (menu.classList.contains('hidden')) {
-                menu.classList.remove('hidden');
-                document.body.style.overflow = 'hidden'; // No scroll
-            } else {
-                menu.classList.add('hidden');
-                document.body.style.overflow = 'auto';
-            }
-        }
-
-        // Translations
-        const translations = {
-            'de': { 
-                'main-headline': 'Nähre deinen <br><span class="highlight-mark italic">Geist.</span> Zusammen.', 
-                'sub-headline': 'Keine Randoms. Nur verifizierte Studenten von deiner Uni oder Stadt.', 
-                'register-headline': 'Zugang zum Circle', 
-                'label-email': 'Uni-Email', 
-                'label-pass': 'Passwort', 
-                'register-btn-text': 'Stück vom Kuchen holen', 
-                'nav-about': 'Über mich', 
-                'about-title': 'Wer steckt dahinter?', 
-                'about-text': 'Hi! Hinter WalnutPie steckt kein gesichtsloser Großkonzern und kein riesiges Entwickler-Team im Silicon Valley. Ich bin einfach ein Student – genau wie du.<br><br>Ich kenne das Gefühl nur zu gut: Du sitzt bis spät in die Nacht in der Bibliothek, starrst auf eine Aufgabe und kommst einfach nicht weiter. Die Foren sind inaktiv, deine Freunde lernen etwas anderes, und jemanden anzusprechen kostet Überwindung.<br><br>Genau aus diesem Frust habe ich WalnutPie gebaut. Ich wollte einen Ort schaffen, an dem man sofort jemanden findet, der im selben Boot sitzt. Wir teilen Wissen so einfach wie ein Stück Kuchen. Keine Fakes, keine Ablenkung, nur wir Studenten.',
-                'safety-title': 'Warum es sicher ist', 
-                'safe-1-head': 'Uni-Mail Check', 
-                'safe-1-text': 'Nur echte .edu Mails.', 
-                'safe-2-head': 'Verifiziert', 
-                'safe-2-text': 'Echte Studenten.', 
-                'safe-3-head': 'Good Vibes', 
-                'safe-3-text': 'Kein Spam.' 
+        const ctx = document.getElementById('animeChart').getContext('2d');
+        
+        // Create gradient for the line
+        const gradient = ctx.createLinearGradient(0, 0, 0, 500);
+        gradient.addColorStop(0, '#ff6b35');
+        gradient.addColorStop(0.5, '#ff3e3e');
+        gradient.addColorStop(1, '#3a86ff');
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [
+                    'Start', 'Month 1', 'Month 2', 'Month 4', 'Month 8', 
+                    'Month 12', 'Month 16', 'Month 20', 'Month 24', 'Month 28',
+                    'Month 32', 'Month 36', 'Month 40', 'Month 44', 'Month 48'
+                ],
+                datasets: [{
+                    label: 'Enjoyment & Dopamine Level',
+                    data: [
+                        5, 30, 50, 75, 90, 
+                        100, 100, 85, 70, 50, 
+                        35, 25, 20, 10, 60
+                    ],
+                    borderColor: gradient,
+                    backgroundColor: (context) => {
+                        const bg = ctx.createLinearGradient(0, 0, 0, 500);
+                        bg.addColorStop(0, 'rgba(255, 107, 53, 0.15)');
+                        bg.addColorStop(0.5, 'rgba(255, 62, 62, 0.1)');
+                        bg.addColorStop(1, 'rgba(58, 134, 255, 0.05)');
+                        return bg;
+                    },
+                    borderWidth: 5,
+                    fill: true,
+                    tension: 0.42,
+                    pointRadius: 9,
+                    pointHoverRadius: 14,
+                    pointBackgroundColor: [
+                        '#ff6b35', '#ff6b35', '#ff6b35', '#ff6b35', '#ff3e3e',
+                        '#ff3e3e', '#ff3e3e', '#e53e3e', '#e53e3e', '#e53e3e',
+                        '#e53e3e', '#e53e3e', '#3a86ff', '#3a86ff', '#3a86ff'
+                    ],
+                    pointBorderColor: '#0a0a0a',
+                    pointBorderWidth: 2,
+                    pointHoverBorderWidth: 3,
+                    pointHoverBorderColor: '#fff'
+                }]
             },
-            'en': { 
-                'main-headline': 'Nourish Your <br><span class="highlight-mark italic">Mind.</span> Together.', 
-                'sub-headline': 'No randoms. Verified students only.', 
-                'register-headline': 'Join the Circle', 
-                'label-email': 'Uni Email', 
-                'label-pass': 'Password', 
-                'register-btn-text': 'Get a Slice', 
-                'nav-about': 'About', 
-                'about-title': 'Who is behind this?', 
-                'about-text': 'Hi there! WalnutPie isn\'t backed by some faceless tech giant or a massive dev team in Silicon Valley. It\'s just me – a student, exactly like you.<br><br>I know the feeling all too well: sitting in the library late at night, staring at an assignment, completely stuck. Online forums are dead, friends are studying different subjects, and approaching strangers feels awkward.<br><br>That frustration is exactly why I built WalnutPie. I wanted to create a space where you can instantly find someone in the same boat. We share knowledge as easily as sharing a slice of pie. No fakes, no distractions, just us students.',
-                'safety-title': 'Why safe?', 
-                'safe-1-head': 'Uni-Mail Check', 
-                'safe-1-text': 'Real .edu emails only.', 
-                'safe-2-head': 'Verified', 
-                'safe-2-text': 'Real students.', 
-                'safe-3-head': 'Good Vibes', 
-                'safe-3-text': 'No spam.' 
-            },
-            'fr': { 
-                'main-headline': 'Nourrissez votre <br><span class="highlight-mark italic">Esprit.</span>', 
-                'sub-headline': 'Pas d\'inconnus. Seulement des étudiants vérifiés.', 
-                'register-headline': 'Rejoignez le Cercle', 
-                'register-btn-text': 'Rejoindre', 
-                'nav-about': 'À propos',
-                'about-title': 'Qui suis-je ?',
-                'about-text': 'Salut ! WalnutPie n\'est pas une multinationale sans visage ni une énorme équipe de la Silicon Valley. C\'est juste moi – un étudiant, tout comme toi.<br><br>Je ne connais que trop bien ce sentiment : rester tard à la bibliothèque, bloqué sur un devoir sans pouvoir avancer. Les forums sont inactifs, les amis étudient autre chose, et oser demander de l\'aide à un inconnu est difficile.<br><br>C\'est précisément de cette frustration qu\'est né WalnutPie. Je voulais créer un endroit où l\'on peut trouver instantanément quelqu\'un dans la même galère. Nous partageons le savoir aussi simplement qu\'une part de gâteau. Pas de faux profils, pas de distractions, juste nous, les étudiants.',
-                'safety-title': 'Pourquoi c\'est sûr', 
-                'safe-1-head': 'E-mail Uni', 
-                'safe-1-text': 'Vérifié.', 
-                'safe-2-head': 'Vérifié', 
-                'safe-2-text': 'Vrais étudiants.', 
-                'safe-3-head': 'Ambiance', 
-                'safe-3-text': 'Pas de spam.' 
-            },
-            'es': { 
-                'main-headline': 'Nutre tu <br><span class="highlight-mark italic">Mente.</span>', 
-                'sub-headline': 'Sin desconocidos. Solo estudiantes verificados.', 
-                'register-headline': 'Únete al Círculo', 
-                'register-btn-text': 'Únete', 
-                'nav-about': 'Sobre mí',
-                'about-title': '¿Quién soy?',
-                'about-text': '¡Hola! Detrás de WalnutPie no hay una gran corporación sin rostro ni un equipo masivo de Silicon Valley. Soy solo yo, un estudiante, exactamente igual que tú.<br><br>Conozco demasiado bien esa sensación: estar sentado en la biblioteca hasta altas horas de la noche, atascado en una tarea sin poder avanzar. Los foros están muertos, tus amigos estudian otras cosas y hablar con desconocidos cuesta trabajo.<br><br>Precisamente de esa frustración nació WalnutPie. Quería crear un lugar donde pudieras encontrar al instante a alguien en tu misma situación. Compartimos el conocimiento tan fácilmente como un trozo de pastel. Sin perfiles falsos, sin distracciones, solo nosotros, los estudiantes.',
-                'safety-title': 'Por qué es seguro', 
-                'safe-1-head': 'Email Uni', 
-                'safe-1-text': 'Verificado.', 
-                'safe-2-head': 'Verificado', 
-                'safe-2-text': 'Estudiantes reales.', 
-                'safe-3-head': 'Buen rollo', 
-                'safe-3-text': 'Sin spam.' 
-            }
-        };
-
-        window.setLanguage = function(lang) {
-            const code = lang.split('-')[0];
-            const t = translations[code] || translations['en'];
-            try { localStorage.setItem('language', code); } catch(e) {}
-
-            ['de','en','fr','es'].forEach(c => {
-                // Desktop Button Style
-                const db = document.getElementById('lang-'+c);
-                if(db) {
-                    db.style.opacity = (c === code) ? '1' : '0.5';
-                    db.style.textDecoration = (c === code) ? 'underline' : 'none';
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'nearest',
+                    intersect: false,
+                    axis: 'x'
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(20, 20, 20, 0.98)',
+                        titleColor: '#ff6b35',
+                        bodyColor: '#e5e5e5',
+                        padding: 16,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        borderColor: 'rgba(255, 107, 53, 0.3)',
+                        borderWidth: 1,
+                        titleFont: {
+                            family: 'Inter',
+                            size: 14,
+                            weight: '600'
+                        },
+                        bodyFont: {
+                            family: 'Inter',
+                            size: 13
+                        },
+                        callbacks: {
+                            title: function(context) {
+                                const phaseNames = [
+                                    'Point Zero', 'First Taste', 'Getting Hooked', 
+                                    'Community Hype', 'Rising High', 
+                                    'Peak Ecstasy', 'Masterpiece Heaven', 'Early Decline', 
+                                    'Running Dry', 'Drought Phase', 'Desperate Measures', 
+                                    'Trash Tolerance', 'The Crossroads', 'Final Decision', 
+                                    'Enlightened Path'
+                                ];
+                                return phaseNames[context[0].dataIndex];
+                            },
+                            label: function(context) {
+                                const values = [
+                                    'Baseline', 'Curiosity', 'Investment', 'Hype Building', 
+                                    'Skyrocketing', 'MAXIMUM', 'Peak Sustained', 
+                                    'First Doubts', 'Scarcity Hits', 'Full Drought', 
+                                    'Desperation', 'Chasing Dragon', 'Crossroads Reached', 
+                                    'Choose Fate', 'Wisdom Achieved'
+                                ];
+                                return `Status: ${values[context.dataIndex]}`;
+                            },
+                            afterLabel: function(context) {
+                                const index = context.dataIndex;
+                                if (index === 12) {
+                                    return '\n🎯 THREE PATHS AWAIT';
+                                }
+                                if (index === 14) {
+                                    return '\n✨ You made it';
+                                }
+                                return '';
+                            }
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            // Phase Zone Backgrounds (Faded)
+                            phase1Zone: {
+                                type: 'box',
+                                xMin: -0.5,
+                                xMax: 2.8,
+                                backgroundColor: 'rgba(255, 107, 53, 0.06)',
+                                borderWidth: 0,
+                                borderRadius: 4
+                            },
+                            phase2Zone: {
+                                type: 'box',
+                                xMin: 2.8,
+                                xMax: 6.8,
+                                backgroundColor: 'rgba(255, 62, 62, 0.06)',
+                                borderWidth: 0,
+                                borderRadius: 4
+                            },
+                            phase3Zone: {
+                                type: 'box',
+                                xMin: 6.8,
+                                xMax: 11.8,
+                                backgroundColor: 'rgba(229, 62, 62, 0.06)',
+                                borderWidth: 0,
+                                borderRadius: 4
+                            },
+                            phase4Zone: {
+                                type: 'box',
+                                xMin: 11.8,
+                                xMax: 14.5,
+                                backgroundColor: 'rgba(58, 134, 255, 0.06)',
+                                borderWidth: 0,
+                                borderRadius: 4
+                            },
+                            
+                            // Phase Dividing Lines
+                            divider1: {
+                                type: 'line',
+                                xMin: 2.8,
+                                xMax: 2.8,
+                                borderColor: 'rgba(255, 107, 53, 0.4)',
+                                borderWidth: 2,
+                                borderDash: [6, 6],
+                                label: {
+                                    display: true,
+                                    content: 'Discovery → Exploration',
+                                    position: 'start',
+                                    rotation: 90,
+                                    font: {
+                                        size: 10,
+                                        weight: '600',
+                                        family: 'Inter'
+                                    },
+                                    color: '#ff6b35',
+                                    padding: 6,
+                                    backgroundColor: 'rgba(10, 10, 10, 0.7)'
+                                }
+                            },
+                            divider2: {
+                                type: 'line',
+                                xMin: 6.8,
+                                xMax: 6.8,
+                                borderColor: 'rgba(255, 62, 62, 0.4)',
+                                borderWidth: 2,
+                                borderDash: [6, 6],
+                                label: {
+                                    display: true,
+                                    content: 'Exploration → Decline',
+                                    position: 'start',
+                                    rotation: 90,
+                                    font: {
+                                        size: 10,
+                                        weight: '600',
+                                        family: 'Inter'
+                                    },
+                                    color: '#ff3e3e',
+                                    padding: 6,
+                                    backgroundColor: 'rgba(10, 10, 10, 0.7)'
+                                }
+                            },
+                            divider3: {
+                                type: 'line',
+                                xMin: 11.8,
+                                xMax: 11.8,
+                                borderColor: 'rgba(58, 134, 255, 0.4)',
+                                borderWidth: 2,
+                                borderDash: [6, 6],
+                                label: {
+                                    display: true,
+                                    content: 'Decline → Resolution',
+                                    position: 'start',
+                                    rotation: 90,
+                                    font: {
+                                        size: 10,
+                                        weight: '600',
+                                        family: 'Inter'
+                                    },
+                                    color: '#3a86ff',
+                                    padding: 6,
+                                    backgroundColor: 'rgba(10, 10, 10, 0.7)'
+                                }
+                            },
+                            
+                            // Phase Labels (in-chart)
+                            phase1Label: {
+                                type: 'label',
+                                xValue: 1.4,
+                                yValue: 105,
+                                backgroundColor: 'transparent',
+                                content: 'DISCOVERY PHASE',
+                                font: {
+                                    size: 13,
+                                    weight: '700',
+                                    family: 'Inter'
+                                },
+                                color: '#ff6b35'
+                            },
+                            phase2Label: {
+                                type: 'label',
+                                xValue: 4.8,
+                                yValue: 105,
+                                backgroundColor: 'transparent',
+                                content: 'EXPLORATION PHASE',
+                                font: {
+                                    size: 13,
+                                    weight: '700',
+                                    family: 'Inter'
+                                },
+                                color: '#ff3e3e'
+                            },
+                            phase3Label: {
+                                type: 'label',
+                                xValue: 9.3,
+                                yValue: 105,
+                                backgroundColor: 'transparent',
+                                content: 'DECLINE PHASE',
+                                font: {
+                                    size: 13,
+                                    weight: '700',
+                                    family: 'Inter'
+                                },
+                                color: '#e53e3e'
+                            },
+                            phase4Label: {
+                                type: 'label',
+                                xValue: 13.1,
+                                yValue: 105,
+                                backgroundColor: 'transparent',
+                                content: 'RESOLUTION PHASE',
+                                font: {
+                                    size: 13,
+                                    weight: '700',
+                                    family: 'Inter'
+                                },
+                                color: '#3a86ff'
+                            },
+                            
+                            // Peak indicator
+                            peakLine: {
+                                type: 'line',
+                                yMin: 100,
+                                yMax: 100,
+                                borderColor: 'rgba(255, 62, 62, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [4, 4],
+                                label: {
+                                    display: true,
+                                    content: 'PEAK',
+                                    position: 'end',
+                                    font: {
+                                        size: 11,
+                                        weight: '600'
+                                    },
+                                    color: '#ff3e3e'
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#a0a0a0',
+                            font: {
+                                family: 'Inter',
+                                size: 11,
+                                weight: '500'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Timeline (Months)',
+                            color: '#e5e5e5',
+                            font: {
+                                family: 'Inter',
+                                size: 13,
+                                weight: '600'
+                            }
+                        }
+                    },
+                    y: {
+                        min: 0,
+                        max: 110,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.035)'
+                        },
+                        ticks: {
+                            color: '#a0a0a0',
+                            font: {
+                                family: 'Inter',
+                                size: 11,
+                                weight: '500'
+                            },
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Dopamine & Enjoyment Level',
+                            color: '#e5e5e5',
+                            font: {
+                                family: 'Inter',
+                                size: 13,
+                                weight: '600'
+                            }
+                        }
+                    }
+                },
+                onClick: (event, activeElements) => {
+                    if (activeElements.length > 0) {
+                        const index = activeElements[0].index;
+                        const phaseInfo = [
+                            { title: "Phase 0: The Beginning", desc: "You've heard about anime. You're curious but skeptical." },
+                            { title: "Phase 1: First Anime", desc: "You finish your first series. It's surprisingly good." },
+                            { title: "Phase 2: Hooked", desc: "You're invested. Characters feel real." },
+                            { title: "Phase 3: Community", desc: "You ask for recommendations. Your watchlist explodes." },
+                            { title: "Phase 4: Golden Age", desc: "You binge masterpiece after masterpiece." },
+                            { title: "Phase 4: Peak", desc: "You've found the motherload. Mind = blown." },
+                            { title: "Phase 4: Heaven", desc: "Discovering hidden gems. Life is good." },
+                            { title: "Phase 5: Decline", desc: "Masterpieces running out. Magic fading." },
+                            { title: "Phase 5: Drought", desc: "Scraping the bottom. Nothing hits the same." },
+                            { title: "Phase 5: Crisis", desc: "Rewatching favorites. The void grows." },
+                            { title: "Phase 6: Desperation", desc: "You're watching isekai #472." },
+                            { title: "Phase 6: Abyss", desc: "You've seen questionable things." },
+                            { title: "Phase 7: Crossroads", desc: "Three paths await. Choose wisely." },
+                            { title: "Phase 7: Decision", desc: "Edge of the cliff. Whats your fate?" },
+                            { title: "Phase 7: Enlightenment", desc: "Quality over quantity. You ascended." }
+                        ];
+                        
+                        alert(`📍 ${phaseInfo[index].title}\n\n${phaseInfo[index].desc}`);
+                    }
+                },
+                onHover: (event, activeElements) => {
+                    const canvas = event.native.target;
+                    canvas.style.cursor = activeElements.length > 0 ? 'pointer' : 'default';
                 }
-                
-                // Mobile Button Style
-                const mb = document.getElementById('mobile-lang-'+c);
-                if(mb) {
-                    mb.style.color = (c === code) ? '#b45309' : '#a8a29e'; // Walnut Gold vs Grey
-                    mb.style.textDecoration = (c === code) ? 'underline' : 'none';
+            },
+            plugins: [{
+                beforeDraw: (chart) => {
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    
+                    // Add subtle texture
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.008)';
+                    for (let i = 0; i < chart.width; i += 30) {
+                        for (let j = 0; j < chart.height; j += 30) {
+                            if (Math.random() > 0.7) {
+                                ctx.fillRect(i, j, 1, 1);
+                            }
+                        }
+                    }
+                    
+                    ctx.restore();
+                }
+            }]
+        });
+        
+        // Mobile touch handling
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        const canvas = document.getElementById('animeChart');
+        
+        if (isTouchDevice) {
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const points = chart.getElementsAtEventForMode(e, 'nearest', { intersect: false }, false);
+                if (points.length) {
+                    const index = points[0].index;
+                    const phases = ["Start", "Discovery", "Hook", "Community", "Rise", "Peak", "Heaven", "Fall", "Drought", "Crisis", "Desperate", "Abyss", "Crossroads", "Decision", "Enlightenment"];
+                    
+                    canvas.style.transform = 'scale(0.97)';
+                    setTimeout(() => { canvas.style.transform = 'scale(1)'; }, 120);
+                    
+                    alert(`📍 Point ${index + 1}/15: ${phases[index]}\n\nTouch another point to explore.`);
+                }
+            }, { passive: false });
+        }
+        
+        // Scroll animations
+        const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -60px 0px' };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
                 }
             });
-            
-            for (const [key, value] of Object.entries(t)) {
-                const el = document.getElementById(key);
-                if(el) el.innerHTML = value;
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            // Safe language init
-            let lang = 'de';
-            try { lang = localStorage.getItem('language') || navigator.language; } catch(e) {}
-            setLanguage(lang);
+        }, observerOptions);
+        
+        document.querySelectorAll('.phase-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(50px)';
+            card.style.transition = 'opacity 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+            observer.observe(card);
+        });
+        
+        // Page load animation
+        window.addEventListener('load', () => {
+            document.body.style.opacity = '0';
+            document.body.style.transition = 'opacity 0.6s ease';
+            setTimeout(() => { document.body.style.opacity = '1'; }, 50);
         });
     </script>
 </body>
